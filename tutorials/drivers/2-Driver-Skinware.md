@@ -14,40 +14,44 @@ Once the driver has discovered and initialized the robot skin, it is time to dec
 with the `skin_driver_add()` function, which takes a fair bit of information.  First, let's take a look at the
 prototype of this function and a sample usage:
 
-    struct skin_driver *skin_driver_add(struct skin *skin,
-                                        const struct skin_driver_attr *attr,
-                                        const struct skin_writer_attr *writer_attr,
-                                        const urt_task_attr *task_attr,
-                                        const struct skin_driver_callbacks *callbacks);
+```C
+struct skin_driver *skin_driver_add(struct skin *skin,
+                                    const struct skin_driver_attr *attr,
+                                    const struct skin_writer_attr *writer_attr,
+                                    const urt_task_attr *task_attr,
+                                    const struct skin_driver_callbacks *callbacks);
 
-    skin_driver_add(skin,
-                    &(struct skin_driver_attr){
-                         .sensor_count = total_sensor_count,
-                         .module_count = total_module_count,
-                         .patch_count = total_patch_count,
-                     },
-                    &(struct skin_writer_attr){
-                         .name = "TST",
-                     },
-                    &(urt_task_attr){
-                         .period = 1000000000 / acquisition_rate,
-                     },
-                    &(struct skin_driver_callbacks){
-                         .details = driver_details,
-                         .acquire = driver_acquire,
-                         .user_data = data,
-                     });
+skin_driver_add(skin,
+                &(struct skin_driver_attr){
+                     .sensor_count = total_sensor_count,
+                     .module_count = total_module_count,
+                     .patch_count = total_patch_count,
+                 },
+                &(struct skin_writer_attr){
+                     .name = "TST",
+                 },
+                &(urt_task_attr){
+                     .period = 1000000000 / acquisition_rate,
+                 },
+                &(struct skin_driver_callbacks){
+                     .details = driver_details,
+                     .acquire = driver_acquire,
+                     .user_data = data,
+                 });
+```
 
 > **Advanced Tip**
 >
 > The prototype of `skin_driver_add` is in fact the following:
 >
->     struct skin_driver *(skin_driver_add)(struct skin *skin,
->                                           const struct skin_driver_attr *attr,
->                                           const struct skin_writer_attr *writer_attr,
->                                           const urt_task_attr *task_attr,
->                                           const struct skin_driver_callbacks *callbacks,
->                                           int *error, ...);
+> ```C
+> struct skin_driver *(skin_driver_add)(struct skin *skin,
+>                                       const struct skin_driver_attr *attr,
+>                                       const struct skin_writer_attr *writer_attr,
+>                                       const urt_task_attr *task_attr,
+>                                       const struct skin_driver_callbacks *callbacks,
+>                                       int *error, ...);
+> ```
 >
 > With a bit of macro magic, the last parameter (`error`) is made optional and defaults to `NULL`.  If provided, it will
 > return the reason why the function has failed, it if fails.  The same mechanism is used with `skin_init()`.
@@ -72,7 +76,9 @@ Once the driver is created, its task is started in suspended mode.  To actually 
 resumed.  This can be done through the `skin_driver_resume()` function, if the return value from `skin_driver_add()` is
 kept, or more easily by resuming all tasks in the skin:
 
-    skin_resume(skin);
+```C
+skin_resume(skin);
+```
 
 ### The `details()` Callback
 
@@ -82,7 +88,9 @@ in each module.
 
 The prototype for this function should be as follows:
 
-    int driver_details(struct skin_driver *driver, bool revived, struct skin_driver_details *details, void *user_data);
+```C
+int driver_details(struct skin_driver *driver, bool revived, struct skin_driver_details *details, void *user_data);
+```
 
 This callback is given the following information:
 
@@ -93,29 +101,31 @@ This callback is given the following information:
 
 The `struct skin_driver_details` variable that needs to be filled, has the following structure:
 
-    struct skin_patch_decl
-    {
-        skin_module_size module_count;
-    };
+```C
+struct skin_patch_decl
+{
+    skin_module_size module_count;
+};
 
-    struct skin_module_decl
-    {
-        skin_sensor_size sensor_count;
-    };
+struct skin_module_decl
+{
+    skin_sensor_size sensor_count;
+};
 
-    struct skin_sensor_decl
-    {
-        skin_sensor_unique_id uid;
-        skin_sensor_type_id type;
-    };
+struct skin_sensor_decl
+{
+    skin_sensor_unique_id uid;
+    skin_sensor_type_id type;
+};
 
-    struct skin_driver_details
-    {
-        struct skin_driver_attr overall;
-        struct skin_patch_decl *patches;
-        struct skin_module_decl *modules;
-        struct skin_sensor_decl *sensors;
-    };
+struct skin_driver_details
+{
+    struct skin_driver_attr overall;
+    struct skin_patch_decl *patches;
+    struct skin_module_decl *modules;
+    struct skin_sensor_decl *sensors;
+};
+```
 
 The `overall` structure of the skin is already known, which was given to `skin_driver_add()`.  `patches`, `modules` and
 `sensors` point to memory already allocated by Skinware.  The driver thus needs to fill in the following data:
@@ -152,7 +162,9 @@ the sensor data is already locked.
 
 The prototype for this function should be as follows:
 
-    int driver_acquire(struct skin_driver *driver, skin_sensor_response *responses, skin_sensor_size sensor_count, void *user_data);
+```C
+int driver_acquire(struct skin_driver *driver, skin_sensor_response *responses, skin_sensor_size sensor_count, void *user_data);
+```
 
 This callback is given the following information:
 
@@ -179,7 +191,9 @@ currently unavailable.
 >
 > To copy the data from the previous buffer to the current one, before writing the new data from hardware, simply do:
 >
->     skin_driver_copy_last_buffer(driver);
+> ```C
+> skin_driver_copy_last_buffer(driver);
+> ```
 >
 > If your driver _always_ acquires data from the whole robot skin with each call to `acquire()`, there is no need for
 > the call to `skin_driver_copy_last_buffer()`, and in fact that would be inefficient. 

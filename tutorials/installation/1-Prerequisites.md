@@ -17,34 +17,44 @@ Assuming non-real-time Linux as the back-end, here is how you can install URT:
 
 - Download URT:
 
-        $ git clone https://github.com/ShabbyX/URT.git
-        $ cd URT
+  ```bash
+  $ git clone https://github.com/ShabbyX/URT.git
+  $ cd URT
+  ```
 
 - Bootstrap.  Relatively recent autotools are required as well as the autoconf archive (debian package
   autoconf-archive).  In the future, we may provide distributable archives where this step is already done.  If you
   cannot perform this step, please contact us for help (see directions in the [[Home]] page):
 
-        $ autoreconf -i
+  ```bash
+  $ autoreconf -i
+  ```
 
 - Configure:
 
-        $ ./configure
+  ```bash
+  $ ./configure
+  ```
 
   Note: You can check `./configure --help` out for a set of configurations.  In particular, `--with-back-end` is used
-  change the back-end to another system.  The default is POSIX, so for the sake of this tutorial the command above is
+  to change the back-end to another system.  The default is POSIX, so for the sake of this tutorial the command above is
   ok.
 
 - Build and install:
 
-        $ make
-        $ sudo make install
+  ```bash
+  $ make
+  $ sudo make install
+  ```
 
 ---
 
 If you are interested in the visualizer bundled with Skinware, you would need to have OpenGL, GLU and SDL libraries
 installed.  On a Debian-based system, you could do:
 
-    $ sudo apt-get install libgl1-mesa-dev libglu1-mesa-dev libsdl1.2-dev
+```bash
+$ sudo apt-get install libgl1-mesa-dev libglu1-mesa-dev libsdl1.2-dev
+```
 
 ---
 

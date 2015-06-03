@@ -24,34 +24,38 @@ instead provide a library to the service user that can extract information from 
 Here is the function prototype and a sample usage of `skin_service_attach()`:
 
 
-    struct skin_reader *skin_service_attach(struct skin *skin,
-                                            const struct skin_reader_attr *attr,
-                                            const urt_task_attr *task_attr,
-                                            const struct skin_reader_callbacks *callbacks);
+```C
+struct skin_reader *skin_service_attach(struct skin *skin,
+                                        const struct skin_reader_attr *attr,
+                                        const urt_task_attr *task_attr,
+                                        const struct skin_reader_callbacks *callbacks);
 
 
-    skin_service_attach(skin,
-                        &(struct skin_reader_attr){
-                            .name = "SRV",
-                         },
-                        &(urt_task_attr){
-                            .period = 1000000000 / acquisition_rate,
-                            .soft = soft_reader,
-                         },
-                        &(struct skin_reader_callbacks){
-                            .read = service_read,
-                            .user_data = data,
-                         });
+skin_service_attach(skin,
+                    &(struct skin_reader_attr){
+                        .name = "SRV",
+                     },
+                    &(urt_task_attr){
+                        .period = 1000000000 / acquisition_rate,
+                        .soft = soft_reader,
+                     },
+                    &(struct skin_reader_callbacks){
+                        .read = service_read,
+                        .user_data = data,
+                     });
+```
 
 > **Advanced Tip**
 >
 > The prototype of `skin_service_attach` is in fact the following:
 >
->     struct skin_reader *skin_service_attach(struct skin *skin,
->                                             const struct skin_reader_attr *attr,
->                                             const urt_task_attr *task_attr,
->                                             const struct skin_reader_callbacks *callbacks,
->                                             int *error, ...);
+> ```C
+> struct skin_reader *skin_service_attach(struct skin *skin,
+>                                         const struct skin_reader_attr *attr,
+>                                         const urt_task_attr *task_attr,
+>                                         const struct skin_reader_callbacks *callbacks,
+>                                         int *error, ...);
+> ```
 >
 > With a bit of macro magic, the last parameter (`error`) is made optional and defaults to `NULL`.  If provided, it will
 > return the reason why the function has failed, it if fails.  The same mechanism is used with `skin_init()`.
@@ -73,7 +77,9 @@ Once the service is attached to, its reader task is started in suspended mode.  
 needs to be resumed.  This can be done through the `skin_reader_resume()` function, if the return value from
 `skin_service_attached()` is kept, or more easily by resuming all tasks in the skin:
 
-    skin_resume(skin);
+```C
+skin_resume(skin);
+```
 
 ### The `read()` Callback
 
@@ -86,7 +92,9 @@ this callback.
 
 The prototype for this function should be as follows:
 
-    void service_read(struct skin_reader *reader, void *mem, size_t size, void *user_data);
+```C
+void service_read(struct skin_reader *reader, void *mem, size_t size, void *user_data);
+```
 
 This callback is given the following information:
 

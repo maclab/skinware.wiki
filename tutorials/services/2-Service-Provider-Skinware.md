@@ -19,34 +19,38 @@ Once the application has enough information regarding the service it wants to pr
 `skin_service_add()` function.  Here is the function prototype and a sample usage:
 
 
-    struct skin_writer *skin_service_add(struct skin *skin,
-                                         const struct skin_writer_attr *attr,
-                                         const urt_task_attr *task_attr,
-                                         const struct skin_writer_callbacks *callbacks);
+```C
+struct skin_writer *skin_service_add(struct skin *skin,
+                                     const struct skin_writer_attr *attr,
+                                     const urt_task_attr *task_attr,
+                                     const struct skin_writer_callbacks *callbacks);
 
 
-    skin_service_add(skin,
-                     &(struct skin_writer_attr){
-                         .buffer_size = DATA_SIZE,
-                         .name = "SRV",
-                      },
-                     &(urt_task_attr){
-                         .period = 1000000000 / acquisition_rate,
-                      },
-                     &(struct skin_writer_callbacks){
-                         .write = service_write,
-                         .user_data = data,
-                      });
+skin_service_add(skin,
+                 &(struct skin_writer_attr){
+                     .buffer_size = DATA_SIZE,
+                     .name = "SRV",
+                  },
+                 &(urt_task_attr){
+                     .period = 1000000000 / acquisition_rate,
+                  },
+                 &(struct skin_writer_callbacks){
+                     .write = service_write,
+                     .user_data = data,
+                  });
+```
 
 > **Advanced Tip**
 >
 > The prototype of `skin_service_add` is in fact the following:
 >
->     struct skin_writer *skin_service_add(struct skin *skin,
->                                          const struct skin_writer_attr *attr,
->                                          const urt_task_attr *task_attr,
->                                          const struct skin_writer_callbacks *callbacks,
->                                          int *error, ...);
+> ```C
+> struct skin_writer *skin_service_add(struct skin *skin,
+>                                      const struct skin_writer_attr *attr,
+>                                      const urt_task_attr *task_attr,
+>                                      const struct skin_writer_callbacks *callbacks,
+>                                      int *error, ...);
+> ```
 >
 > With a bit of macro magic, the last parameter (`error`) is made optional and defaults to `NULL`.  If provided, it will
 > return the reason why the function has failed, it if fails.  The same mechanism is used with `skin_init()`.
@@ -68,7 +72,9 @@ Once the service is created, its task is started in suspended mode.  To actually
 resumed.  This can be done through the `skin_writer_resume()` function, if the return value from `skin_service_add()` is
 kept, or more easily by resuming all tasks in the skin:
 
-    skin_resume(skin);
+```C
+skin_resume(skin);
+```
 
 ### The `write()` Callback
 
@@ -77,7 +83,9 @@ request.  At this point, the buffer inside which the callback should write the s
 
 The prototype for this function should be as follows:
 
-    int service_write(struct skin_writer *writer, void *mem, size_t size, void *user_data);
+```C
+int service_write(struct skin_writer *writer, void *mem, size_t size, void *user_data);
+```
 
 This callback is given the following information:
 

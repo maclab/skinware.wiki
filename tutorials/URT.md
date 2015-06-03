@@ -6,81 +6,85 @@ as receiving parameters.
 
 First, let's outline a possible general structure of an application in user space:
 
-    int main(void)
-    {
-        int ret = startup();
-        if (ret)
-            return ret;
+```C
+int main(void)
+{
+    int ret = startup();
+    if (ret)
+        return ret;
 
-        body();
+    body();
 
-        finish();
-    }
+    finish();
+}
+```
 
 This is a very simplistic view of the application.  For example, there are no parameters and there is no signal
 handling.  Here is a more complete view of this general scheme:
 
-    /* parameters of the application */
-    static int param1 = PARAM1_DEFAULT_VALUE;
-    static char param2[20] = PARAM2_DEFAULT_VALUE;
-    static unsigned int param2_count = PARAM2_DEFAULT_LEN;
+```C
+/* parameters of the application */
+static int param1 = PARAM1_DEFAULT_VALUE;
+static char param2[20] = PARAM2_DEFAULT_VALUE;
+static unsigned int param2_count = PARAM2_DEFAULT_LEN;
 
-    /* the data used by the application, moved around the functions */
-    struct app_data
-    {
-        /* whatever data */
+/* the data used by the application, moved around the functions */
+struct app_data
+{
+    /* whatever data */
+};
+
+/* signal handling */
+static volatile sig_atomic_t interrupted = 0;
+static int done = 0;
+
+static void signal_handler(int signum)
+{
+    interrupted = 1;
+}
+
+int main(int argc, char **argv)
+{
+    struct app_data data;
+
+    /* parse application arguments and store them in `param1`, `param2` etc */
+    parse_arguments(argc, argv);
+
+    /* setup signal handling */
+    struct sigaction sa = {
+        .sa_handler = signal_handler,
     };
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGHUP, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
+    sigaction(SIGQUIT, &sa, NULL);
+    sigaction(SIGUSR1, &sa, NULL);
+    sigaction(SIGUSR2, &sa, NULL);
 
-    /* signal handling */
-    static volatile sig_atomic_t interrupted = 0;
-    static int done = 0;
+    /* do the absolute necessary to make sure the application could run */
+    int ret = startup(&data);
+    if (ret)
+        return ret;
 
-    static void signal_handler(int signum)
-    {
-        interrupted = 1;
-    }
+    /* spawn real-time threads that do the actual work */
+    body(&data);
 
-    int main(int argc, char **argv)
-    {
-        struct app_data data;
+    /* wait until interrupted */
+    while (!interrupted)
+        usleep(A_LITTLE);
 
-        /* parse application arguments and store them in `param1`, `param2` etc */
-        parse_arguments(argc, argv);
+    /* wait until `body()` declares it is done */
+    while (!done)
+        usleep(A_LITTLE);
 
-        /* setup signal handling */
-        struct sigaction sa = {
-            .sa_handler = signal_handler,
-        };
-        sigemptyset(&sa.sa_mask);
-        sigaction(SIGSEGV, &sa, NULL);
-        sigaction(SIGINT, &sa, NULL);
-        sigaction(SIGHUP, &sa, NULL);
-        sigaction(SIGTERM, &sa, NULL);
-        sigaction(SIGQUIT, &sa, NULL);
-        sigaction(SIGUSR1, &sa, NULL);
-        sigaction(SIGUSR2, &sa, NULL);
+    /* cleanup */
+    finish(&data);
 
-        /* do the absolute necessary to make sure the application could run */
-        int ret = startup(&data);
-        if (ret)
-            return ret;
-
-        /* spawn real-time threads that do the actual work */
-        body(&data);
-
-        /* wait until interrupted */
-        while (!interrupted)
-            usleep(A_LITTLE);
-
-        /* wait until `body()` declares it is done */
-        while (!done)
-            usleep(A_LITTLE);
-
-        /* cleanup */
-        finish(&data);
-
-        return 0;
-    }
+    return 0;
+}
+```
 
 The threads spawned by `body()` in the example above should either cancel themselves when `interrupted`, or when the
 `finish()` function tells them to stop.  In the above example, the `done` variable is not really necessary, since we
@@ -90,32 +94,34 @@ thread in kernel space.
 Speaking of kernel space, let's see how a possible general in-kernel application (disguised as a kernel module) would
 look like:
 
-    static int body_thread(void *arg)
-    {
-        body();
-        do_exit(0);
-        return 0;
-    }
+```C
+static int body_thread(void *arg)
+{
+    body();
+    do_exit(0);
+    return 0;
+}
 
-    static int __init app_init(void)
-    {
-        int ret = startup();
-        if (ret)
-            return ret;
+static int __init app_init(void)
+{
+    int ret = startup();
+    if (ret)
+        return ret;
 
-        if (kthread_run(body, NULL, "app_body") == ERR_PTR(-ENOMEM))
-            return ENOMEM;
+    if (kthread_run(body, NULL, "app_body") == ERR_PTR(-ENOMEM))
+        return ENOMEM;
 
-        return 0;
-    }
+    return 0;
+}
 
-    static void __exit app_exit(void)
-    {
-        finish();
-    }
+static void __exit app_exit(void)
+{
+    finish();
+}
 
-    module_init(app_init);
-    module_exit(app_exit);
+module_init(app_init);
+module_exit(app_exit);
+```
 
 This example too is a simplistic view of the kernel module.  The main difference here with respect to the user-space
 application is that, besides running in kernel space, `body()` and `finish()` can now be run in parallel.  This can
@@ -123,68 +129,70 @@ happen if the user `rmmod`s the module while `body()` has not yet terminated.  T
 specifically to prevent this.  As with the user-space application, the above example can be completed with handling
 parameters and proper handling of `rmmod`:
 
-    MODULE_LICENSE("GPL");
-    MODULE_AUTHOR("Shahbaz Youssefi")
-    MODULE_DESCRIPTION("Example module")
+```C
+MODULE_LICENSE("GPL");
+MODULE_AUTHOR("Shahbaz Youssefi")
+MODULE_DESCRIPTION("Example module")
 
-    /* parameters of the application */
-    static int param1 = PARAM1_DEFAULT_VALUE;
-    static char param2[20] = PARAM2_DEFAULT_VALUE;
-    static unsigned int param2_count = PARAM2_DEFAULT_LEN;
+/* parameters of the application */
+static int param1 = PARAM1_DEFAULT_VALUE;
+static char param2[20] = PARAM2_DEFAULT_VALUE;
+static unsigned int param2_count = PARAM2_DEFAULT_LEN;
 
-    module_param(param1, int, S_IRUGO);
-    MODULE_PARAM_DESC(param1, "This is parameter 1");
-    module_param_array(param2, char, &param2_count, S_IRUGO);
-    MODULE_PARAM_DESC(param2, "This is parameter 2");
+module_param(param1, int, S_IRUGO);
+MODULE_PARAM_DESC(param1, "This is parameter 1");
+module_param_array(param2, char, &param2_count, S_IRUGO);
+MODULE_PARAM_DESC(param2, "This is parameter 2");
 
-    /* the data used by the application, moved around the functions */
-    struct app_data
-    {
-        /* whatever data */
-    };
-    static struct data data;
+/* the data used by the application, moved around the functions */
+struct app_data
+{
+    /* whatever data */
+};
+static struct data data;
 
-    /* rmmod handling */
-    static int interrupted = 0;
-    static int done = 0;
+/* rmmod handling */
+static int interrupted = 0;
+static int done = 0;
 
-    static int body_thread(void *arg)
-    {
-        /* spawn real-time threads that do the actual work */
-        body(&data);
-        do_exit(0);
-        return 0;
-    }
+static int body_thread(void *arg)
+{
+    /* spawn real-time threads that do the actual work */
+    body(&data);
+    do_exit(0);
+    return 0;
+}
 
-    static int __init app_init(void)
-    {
-        /* do the absolute necessary to make sure the application could run */
-        int ret = startup(&data);
-        if (ret)
-            return ret;
+static int __init app_init(void)
+{
+    /* do the absolute necessary to make sure the application could run */
+    int ret = startup(&data);
+    if (ret)
+        return ret;
 
-        /* spawn a thread for `body()`, so that `insmod` can quickly return */
-        if (kthread_run(body, NULL, "app_body") == ERR_PTR(-ENOMEM))
-            return ENOMEM;
+    /* spawn a thread for `body()`, so that `insmod` can quickly return */
+    if (kthread_run(body, NULL, "app_body") == ERR_PTR(-ENOMEM))
+        return ENOMEM;
 
-        return 0;
-    }
+    return 0;
+}
 
-    static void __exit app_exit(void)
-    {
-        /* tell the threads and `body()` that `rmmod` is called */
-        interrupted = 1;
+static void __exit app_exit(void)
+{
+    /* tell the threads and `body()` that `rmmod` is called */
+    interrupted = 1;
 
-        /* wait until `body()` declares it is done */
-        while (!done)
-            msleep(A_LITTLE);
+    /* wait until `body()` declares it is done */
+    while (!done)
+        msleep(A_LITTLE);
 
-        /* cleanup */
-        finish(&data);
-    }
+    /* cleanup */
+    finish(&data);
+}
 
-    module_init(app_init);
-    module_exit(app_exit);
+module_init(app_init);
+module_exit(app_exit);
+```
 
 Now that the complete form of the Linux kernel module is also presented, it can be seen why `body()` didn't have a
 return value in the user-space case, or what the `done` variable is for.
@@ -202,33 +210,35 @@ which in kernel space directly translates to Linux's own macros.
 
 The user-space and kernel-space applications above can be unified with URT as follows:
 
-    #include <urt.h>
+```C
+#include <urt.h>
 
-    URT_MODULE_LICENCE("GPL");
-    URT_MODULE_AUTHOR("Shahbaz Youssefi");
-    URT_MODULE_DESCRIPTION("Example URT Application");
+URT_MODULE_LICENCE("GPL");
+URT_MODULE_AUTHOR("Shahbaz Youssefi");
+URT_MODULE_DESCRIPTION("Example URT Application");
 
-    /* application parameters */
-    static int param1 = PARAM1_DEFAULT_VALUE;
-    static char param2[20] = PARAM2_DEFAULT_VALUE;
-    static unsigned int param2_count = PARAM2_DEFAULT_LEN;
+/* application parameters */
+static int param1 = PARAM1_DEFAULT_VALUE;
+static char param2[20] = PARAM2_DEFAULT_VALUE;
+static unsigned int param2_count = PARAM2_DEFAULT_LEN;
 
-    URT_MODULE_PARAM_START()
-    URT_MODULE_PARAM(param1, int, "This is parameter 1")
-    URT_MODULE_PARAM(param2, char, &param2, "This is parameter 2")
-    URT_MODULE_PARAM_END()
+URT_MODULE_PARAM_START()
+URT_MODULE_PARAM(param1, int, "This is parameter 1")
+URT_MODULE_PARAM(param2, char, &param2, "This is parameter 2")
+URT_MODULE_PARAM_END()
 
-    /* the data used by the application, moved around the functions */
-    struct app_data
-    {
-        /* whatever data */
-    };
+/* the data used by the application, moved around the functions */
+struct app_data
+{
+    /* whatever data */
+};
 
-    static int startup(struct app_data *data);
-    static void body(struct app_data *data);
-    static void finish(struct app_data *data);
+static int startup(struct app_data *data);
+static void body(struct app_data *data);
+static void finish(struct app_data *data);
 
-    URT_GLUE(startup, body, finish, struct data, interrupted, done)
+URT_GLUE(startup, body, finish, struct data, interrupted, done)
+```
 
 The `URT_GLUE` macro would then take care of parsing application parameters (if in user space), setting up interrupt
 handlers (if in user space) or setting `interrupted` when `rmmod`ed (if in kernel space), and waiting for `done` when
@@ -238,60 +248,62 @@ it can go ahead with calling `finish()`.
 
 A sample implementation of `startup()`, `body()` and `finish()` functions could be as follows:
 
-    /* a function that cleans up the data as well as URT */
-    static void cleanup(struct app_data *data)
-    {
-        cleanup_stuff(data);
-        urt_exit();
-    }
+```C
+/* a function that cleans up the data as well as URT */
+static void cleanup(struct app_data *data)
+{
+    cleanup_stuff(data);
+    urt_exit();
+}
 
-    static int startup(struct app_data *data)
-    {
-        /* give default values to data */
-        *data = (struct app_data){
-            /* default values */
-        };
+static int startup(struct app_data *data)
+{
+    /* give default values to data */
+    *data = (struct app_data){
+        /* default values */
+    };
 
-        /* sanity checks */
-        if (not_valid(param1))
-            param1 = PARAM1_DEFAULT_VALUE;
+    /* sanity checks */
+    if (not_valid(param1))
+        param1 = PARAM1_DEFAULT_VALUE;
 
-        /* initialize URT */
-        if (urt_init())
-            goto exit_no_urt;
+    /* initialize URT */
+    if (urt_init())
+        goto exit_no_urt;
 
-        /* initialize everything else */
-        if (setup_other_stuff(data))
-            goto exit_no_other_stuff;
+    /* initialize everything else */
+    if (setup_other_stuff(data))
+        goto exit_no_other_stuff;
 
-        return 0;
+    return 0;
 
-    exit_no_other_stuff:
-        /* on failure, make sure to cleanup at least URT */
-        cleanup(data);
-    exit_no_urt:
-        return EXIT_FAILURE;
-    }
+exit_no_other_stuff:
+    /* on failure, make sure to cleanup at least URT */
+    cleanup(data);
+exit_no_urt:
+    return EXIT_FAILURE;
+}
 
-    static void body(struct app_data *data)
-    {
-        /* do everything that can take a long time in the `body()` and spawn real-time threads to do the work */
-        do_lengthy_things(data);
-        start_real_time_threads(data);
+static void body(struct app_data *data)
+{
+    /* do everything that can take a long time in the `body()` and spawn real-time threads to do the work */
+    do_lengthy_things(data);
+    start_real_time_threads(data);
 
-        /* once all this is done, tell that to URT so it can know when it is safe to call `finish()` */
-        done = 1;
-    }
+    /* once all this is done, tell that to URT so it can know when it is safe to call `finish()` */
+    done = 1;
+}
 
-    static void finish(struct app_data *data)
-    {
-        /* wait until interrupted */
-        while (!interrupted)
-            urt_sleep(A_LITTLE);
+static void finish(struct app_data *data)
+{
+    /* wait until interrupted */
+    while (!interrupted)
+        urt_sleep(A_LITTLE);
 
-        /* cleanup at least URT */
-        cleanup(data);
-    }
+    /* cleanup at least URT */
+    cleanup(data);
+}
+```
 
 In the example above, `body()` terminates on its own, so `finish()` would have to wait until `interrupted`, otherwise in
 user-space the application would just go on and finish.  In some applications, the `body()` itself could loop forever

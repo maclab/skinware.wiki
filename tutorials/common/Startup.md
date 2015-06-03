@@ -1,16 +1,20 @@
-### Starting Skinware Up
+## Starting Skinware Up
 
 Before using Skinware, it needs to be set up using `skin_init()`.  This function creates the Skinware environment, or
 attaches to it if it is already created by another Skinware-based process.  It returns a pointer to the opaque
 `struct skin` data structure.
 
-    struct skin *skin = skin_init();
-    if (skin == NULL)
-	/* this is an error */
+```C
+struct skin *skin = skin_init();
+if (skin == NULL)
+    /* this is an error */
+```
 
 Before terminating the process, make sure to cleanup Skinware as well:
 
-    skin_free(skin);
+```C
+skin_free(skin);
+```
 
 Note that without this last step, the shared resources created during `skin_init()` will not be returned to the
 operating system and the running threads won't be cleanly shut down.  You really don't want to miss this.
@@ -22,4 +26,6 @@ operating system and the running threads won't be cleanly shut down.  You really
 > default prefix SKN, for example SKNMEM, SKNGL and SKNDL.  You can remove these resources with the `urt_clear`
 > program:
 >
->     urt_clear SKNMEM SKNGL SKNDL
+> ```bash
+> urt_clear SKNMEM SKNGL SKNDL
+> ```
