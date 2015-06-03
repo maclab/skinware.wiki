@@ -21,6 +21,8 @@ related to each specific hardware.  Skinware also manages the real-time acquisit
 applications can focus just on using them.  What's more, Skinware allows those applications to share their data, to
 avoid having to redo the same processing in different applications.
 
+![What is Skinware](https://rawgit.com/maclab/skinware/wiki/images/skinware-what.svg)
+
 <a name="why" />
 ## Why Skinware?
 
@@ -31,6 +33,8 @@ problems, mostly for the end-users of the robot skin.  First of all, it is diffi
 each has its advantages and disadvantages.  Second, it is difficult to switch to a better technology if necessary in the
 future.  It would also be difficult to find already-implemented algorithms for some robot skin, as each is probably
 written for a particular robot skin technology, possibly different from the one you are using.
+
+![Why Skinware](https://rawgit.com/maclab/skinware/wiki/images/skinware-why.svg)
 
 All in all, most of these issues relate to software compatibility.  Skinware is created to address just _that_.  With
 Skinware, as an end-user you would have the possibility to experiment with any Skinware-enabled robot skin technology
