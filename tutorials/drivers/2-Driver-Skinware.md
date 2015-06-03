@@ -127,7 +127,9 @@ The `overall` structure of the skin is already known, which was given to `skin_d
 The modules of patches are laid out patch after patch, and their sensors are laid out one after the other.  The
 following image shows these three arrays and their relationships.
 
-[[/images/sensor-module-patch-type.svg]]
+![Why Skinware](http://maclab.github.io/skinware/wiki-images/sensor-module-patch-type.svg)
+
+(Note: some browsers can't correctly render SVG files)
 
 Skinware verifies that the sum of the module or sensor counts provided in the details match the `overall` values.
 

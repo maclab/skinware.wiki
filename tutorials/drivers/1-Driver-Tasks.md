@@ -21,7 +21,9 @@ far as the robot skin structure is concerned, Skinware views the skin as follows
 
 The following image identifies these components in the CySkin technology.  In this image, _taxel_ is a tactile sensor.
 
-[[/images/cyskin.svg]]
+![Why Skinware](http://maclab.github.io/skinware/wiki-images/cyskin.svg)
+
+(Note: some browsers can't correctly render SVG files)
 
 The driver is expected to discover the structure of the robot skin it is supposed to manage.  For identification
 purposes, each sensor needs to be given a type and a unique id within sensors of that type.  This combination of type
