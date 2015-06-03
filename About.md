@@ -63,10 +63,10 @@ If you are a **user**, please provide us with feedback.  This feedback could be 
 requests to your experience with Skinware.
 
 If you are a **library/application developer**, first make sure you are able to work with Skinware by following the
-[[tutorials | Tutorials]].  If you don't have a robot skin available, you can always emulate one through a driver, which
+[[Tutorials]].  If you don't have a robot skin available, you can always emulate one through a driver, which
 is implemented in [[the respective tutorial | 3-Simulation-Driver]].
 
-If you are a **robot skin developer**, write up a driver.  First, head over to the [[tutorials | Tutorials]] to learn
+If you are a **robot skin developer**, write up a driver.  First, head over to the [[Tutorials]] to learn
 how to write one, then adapt the sample driver code to your particular robot skin.  If you can successfully run the
 visualizer bundled with Skinware and see your skin working properly, your driver should work with any other
 Skinware-based application or library.
