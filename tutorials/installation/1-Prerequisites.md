@@ -18,16 +18,9 @@ Assuming non-real-time Linux as the back-end, here is how you can install URT:
 - Download URT:
 
   ```bash
-  $ git clone https://github.com/ShabbyX/URT.git
-  $ cd URT
-  ```
-
-- Bootstrap.  Relatively recent autotools are required as well as the autoconf archive (debian package
-  autoconf-archive).  In the future, we may provide distributable archives where this step is already done.  If you
-  cannot perform this step, please contact us for help (see directions in the [[Home]] page):
-
-  ```bash
-  $ autoreconf -i
+  $ wget https://github.com/ShabbyX/URT/releases/download/v0.5.0/urt-0.5.0.tar.xz
+  $ tar xpvf urt-0.5.0.tar.xz
+  $ cd urt-0.5.0
   ```
 
 - Configure:
