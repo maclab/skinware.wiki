@@ -3,20 +3,16 @@
 First, download the latest version of Skinware:
 
 ```bash
-$ git clone https://github.com/maclab/skinware.git
-$ cd skinware
+$ wget https://github.com/maclab/skinware/releases/download/v2.0.0/skin-2.0.0.tar.xz
+$ tar xpvf skin-2.0.0.tar.xz
+$ cd skin-2.0.0
 ```
 
 Skinware is based on autotools, therefore its configuration, build and installation are done the standard autotools
-way.  Until we provide distributable archives, you would need relatively recent autotools to generate the configure
-script.
+way.
 
-```bash
-$ autoreconf -i
-```
-
-With this step out of the way, we need to configure Skinware.  If you have followed the instructions to install
-the [[prerequisites | 1-Prerequisites]], you could use the default configuration:
+If you have followed the instructions to install the [[prerequisites | 1-Prerequisites]], you could use the default
+configuration:
 
 ```bash
 $ ./configure
