@@ -18,7 +18,9 @@ configuration:
 $ ./configure
 ```
 
-You may be interested in checking `./configure --help` out for the parameters.
+You may be interested in checking `./configure --help` out for the parameters.  In particular, you may need to
+set `KBUILD_CFLAGS` if Kernel modules are being built, or other build flags if you installed URT in a
+non-standard path.
 
 To build Skinware, simply issue:
 
